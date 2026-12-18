@@ -8,9 +8,9 @@ import os
 import re
 
 LINE = (
-    "120g coffee, coarse as raw sugar, + 600g cold filtered water (1:5); "
-    "steep 14h room temp; secret: strain twice through paper; "
-    "mix 1:1 with cold milk. Rich, mellow, cafe-smooth."
+    "100g coffee, coarse as raw sugar, +800g cold filtered water (1:8); "
+    "steep 16h fridge; secret: sift fines, strain, never squeeze; "
+    "serve 60g+120g (1:2) milk. Deep cocoa, zero bite."
 )
 
 MAX_CHARS = 180
@@ -47,8 +47,19 @@ def validate(text):
     _require(r"coarse|breadcrumbs|sea salt|raw sugar", text, "grind cue")
     _require(r"steep\s+\d+\s*h", text, "steep time")
     _require(r"\b1\s*:\s*[123](?:\.\d+)?\b", text, "dilution ratio")
-    _require(r"strain twice|never squeeze|never press|double[- ]strain",
-             text, "anti-bitterness secret")
+    _require(r"sift fines|strain twice|never squeeze|never press|"
+             r"double[- ]strain", text, "anti-bitterness secret")
+    # A gram-precise serving (e.g. 60g+120g) must match its stated
+    # dilution ratio so the glass is as repeatable as the brew.
+    serve = re.search(r"serve\s+(\d+)g\+(\d+)g\s+\(1\s*:\s*(\d+(?:\.\d+)?)\)",
+                      text, re.IGNORECASE)
+    if serve:
+        conc, diluent, stated = (float(serve.group(1)),
+                                 float(serve.group(2)),
+                                 float(serve.group(3)))
+        if abs(conc * stated - diluent) > 0.5:
+            raise ValueError(
+                f"serving {conc:g}g+{diluent:g}g does not match 1:{stated:g}")
 
     ratio = re.search(r"\(1\s*:\s*(\d+(?:\.\d+)?)\)", text)
     if ratio:
